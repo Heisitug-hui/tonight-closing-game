@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#17130f">
+  <title>今晚收摊 - 玩法原型</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg class="sprite-sheet" aria-hidden="true">
+    <defs>
+      <linearGradient id="meat-glaze" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff855c"/><stop offset="1" stop-color="#a92d25"/></linearGradient>
+      <linearGradient id="corn-gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff17a"/><stop offset="1" stop-color="#eea917"/></linearGradient>
+      <linearGradient id="purple-skin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ab65d4"/><stop offset="1" stop-color="#55216f"/></linearGradient>
+      <filter id="icon-shadow"><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="#24140d" flood-opacity=".35"/></filter>
+    </defs>
+    <symbol id="item-skewer" viewBox="0 0 64 64">
+      <path d="M12 54 52 10" stroke="#7b4926" stroke-width="4" stroke-linecap="round"/>
+      <g fill="url(#meat-glaze)" stroke="#69291f" stroke-width="2.5" filter="url(#icon-shadow)"><rect x="13" y="37" width="17" height="14" rx="4" transform="rotate(-44 21 44)"/><rect x="26" y="25" width="17" height="14" rx="4" transform="rotate(-44 34 32)"/><rect x="38" y="13" width="17" height="14" rx="4" transform="rotate(-44 46 20)"/></g>
+      <path d="m19 40 5-2m8-10 5-2m8-10 5-2" stroke="#ffcf83" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="item-corn" viewBox="0 0 64 64">
+      <path d="M17 49c-5-9-3-21 4-29l8 29Z" fill="#4b9b4b" stroke="#285d35" stroke-width="2.5"/><path d="M47 49c5-9 3-21-4-29l-8 29Z" fill="#72b84e" stroke="#285d35" stroke-width="2.5"/>
+      <rect x="22" y="8" width="20" height="45" rx="10" fill="url(#corn-gold)" stroke="#9c6619" stroke-width="2.5" filter="url(#icon-shadow)"/>
+      <path d="M27 14v33m7-35v36m-12-25h20M22 34h20" stroke="#d88c14" stroke-width="1.5" opacity=".75"/>
+    </symbol>
+    <symbol id="item-eggplant" viewBox="0 0 64 64">
+      <path d="M45 15c8 8 5 23-7 34-10 9-23 8-28 2-5-6 1-18 11-27 9-8 18-13 24-9Z" fill="url(#purple-skin)" stroke="#3b1d4a" stroke-width="2.8" filter="url(#icon-shadow)"/>
+      <path d="M40 17c-1-7 3-11 9-10-1 4-3 7-6 10 5-1 8 1 10 4-6 2-11 1-15-3Z" fill="#5eaa4f" stroke="#2f6536" stroke-width="2"/>
+      <path d="M20 42c8 5 17 1 23-8" fill="none" stroke="#cf9be9" stroke-width="2.5" stroke-linecap="round" opacity=".65"/>
+    </symbol>
+    <symbol id="item-pepper" viewBox="0 0 64 64">
+      <path d="M35 16c10 1 15 8 13 18-3 15-17 24-31 19-8-3-8-12-1-16 6-3 10-8 11-14 1-5 3-7 8-7Z" fill="#ef4d3f" stroke="#8d2928" stroke-width="2.7" filter="url(#icon-shadow)"/>
+      <path d="M34 18c-2-7 0-11 6-13 1 6 0 10-3 13Z" fill="#55a54b" stroke="#285f35" stroke-width="2.2"/>
+      <path d="M19 44c8 1 17-6 20-14" fill="none" stroke="#ff9e76" stroke-width="2.4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="item-mushroom" viewBox="0 0 64 64">
+      <path d="M24 31h16l4 21c-7 5-17 5-24 0Z" fill="#f2d8a7" stroke="#8e6448" stroke-width="2.5" filter="url(#icon-shadow)"/>
+      <path d="M9 32C10 17 19 9 32 9s22 8 23 23c-14 5-32 5-46 0Z" fill="#df6b45" stroke="#853b2c" stroke-width="2.8"/>
+      <circle cx="22" cy="20" r="3" fill="#ffd69d"/><circle cx="38" cy="17" r="4" fill="#ffd69d"/><circle cx="47" cy="27" r="2.5" fill="#ffd69d"/>
+    </symbol>
+    <symbol id="item-shrimp" viewBox="0 0 64 64">
+      <path d="M51 17C38 4 15 10 11 28 7 44 22 56 37 51c9-3 12-13 7-19-4-5-12-4-15 2-2 4 1 8 5 8" fill="none" stroke="#f17d4b" stroke-width="11" stroke-linecap="round" filter="url(#icon-shadow)"/>
+      <path d="M46 16 56 8m-6 12 9-2M17 23l10 5m-12 5 11 2m-6 10 9-4" stroke="#9c3e32" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="47" cy="15" r="2" fill="#3c2118"/>
+    </symbol>
+    <symbol id="item-squid" viewBox="0 0 64 64">
+      <path d="M32 7c10 0 18 11 17 27-9 6-25 6-34 0C14 18 22 7 32 7Z" fill="#f3c7ac" stroke="#9e665c" stroke-width="2.7" filter="url(#icon-shadow)"/>
+      <path d="M19 36c-3 8-5 14-1 20m10-18c-2 9-1 15 2 19m6-19c2 8 1 14-2 19m11-21c3 8 5 14 1 20" fill="none" stroke="#d58f83" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="26" cy="27" r="2.5" fill="#392622"/><circle cx="38" cy="27" r="2.5" fill="#392622"/>
+    </symbol>
+    <symbol id="item-tofu" viewBox="0 0 64 64">
+      <path d="m10 23 28-12 16 10-28 13Z" fill="#fff0b8" stroke="#96662e" stroke-width="2.5"/>
+      <path d="m10 23 16 11v21L10 44Z" fill="#e5b956" stroke="#96662e" stroke-width="2.5"/>
+      <path d="m26 34 28-13v21L26 55Z" fill="#f5d477" stroke="#96662e" stroke-width="2.5" filter="url(#icon-shadow)"/>
+      <circle cx="37" cy="38" r="2" fill="#c88732"/><circle cx="47" cy="32" r="1.5" fill="#c88732"/>
+    </symbol>
+    <symbol id="item-soda" viewBox="0 0 64 64">
+      <path d="M18 18h31l-4 38H22Z" fill="#55b9c6" stroke="#276b78" stroke-width="2.7" filter="url(#icon-shadow)"/>
+      <path d="M16 16h35v7H16Z" fill="#f5d9a1" stroke="#80573d" stroke-width="2.5"/>
+      <path d="m38 18 5-12" stroke="#ef6254" stroke-width="4" stroke-linecap="round"/>
+      <path d="M24 30c5-5 12 5 18 0v12c-6 5-13-5-18 0Z" fill="#f1cd43" opacity=".95"/>
+    </symbol>
+  </svg>
+  <main class="game-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">收</span>
+        <div>
+          <h1>今晚收摊</h1>
+          <p id="stallName">阿旺烧烤 · 教学摊</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-button" id="soundButton" type="button" title="开关音效" aria-label="开关音效">♪</button>
+        <button class="icon-button" id="restartButton" type="button" title="重新开始" aria-label="重新开始">↻</button>
+      </div>
+    </header>
+
+    <section class="status-strip" aria-label="游戏状态">
+      <div><span>关卡</span><strong id="levelValue">01</strong></div>
+      <div><span>剩余</span><strong id="remainingValue">36</strong></div>
+      <div><span>连消</span><strong id="comboValue">×1</strong></div>
+      <div><span>得分</span><strong id="scoreValue">0</strong></div>
+    </section>
+
+    <section class="order-strip" aria-live="polite">
+      <span class="order-label">本摊订单</span>
+      <span id="orderText">打包全部食材</span>
+      <span class="closing-time" id="timerValue">不限时</span>
+    </section>
+    <div class="time-track" aria-hidden="true"><span id="timeFill"></span></div>
+
+    <section class="board-wrap">
+      <div class="awning" aria-hidden="true"></div>
+      <div id="board" class="board" aria-label="摊位物品区"></div>
+      <div class="stall-front" aria-hidden="true">
+        <span>阿 旺 烧 烤</span>
+      </div>
+    </section>
+
+    <section class="tray-area" aria-label="打包收纳栏">
+      <div class="tray-heading">
+        <span>待打包</span>
+        <small>三个相同物品自动装袋</small>
+      </div>
+      <div id="tray" class="tray"></div>
+    </section>
+
+    <nav class="tool-row" aria-label="游戏工具">
+      <button id="undoButton" class="tool-button" type="button">
+        <span class="tool-icon" aria-hidden="true">↶</span>
+        <span>撤回</span>
+        <b id="undoCount">3</b>
+      </button>
+      <button id="shuffleButton" class="tool-button" type="button">
+        <span class="tool-icon" aria-hidden="true">⤨</span>
+        <span>洗牌</span>
+        <b id="shuffleCount">2</b>
+      </button>
+      <button id="hintButton" class="tool-button" type="button">
+        <span class="tool-icon" aria-hidden="true">?</span>
+        <span>提示</span>
+        <b id="hintCount">3</b>
+      </button>
+    </nav>
+
+    <p class="prototype-note">玩法验证原型 · 点击未被遮挡的物品</p>
+  </main>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <span id="modalStamp" class="modal-stamp">收摊成功</span>
+      <h2 id="modalTitle">今晚准时下班</h2>
+      <p id="modalBody">所有食材都已打包，街坊口碑 +1。</p>
+      <div class="result-stats">
+        <div><strong id="resultClicks">0</strong><span>步数</span></div>
+        <div><strong id="resultCombo">0</strong><span>最高连击</span></div>
+      </div>
+      <button id="modalPrimary" class="primary-button" type="button">下一摊</button>
+      <button id="modalSecondary" class="secondary-button" type="button">再玩一次</button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
