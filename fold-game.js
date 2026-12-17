@@ -1,0 +1,225 @@
+const ITEMS = {
+  skewer: { name: "肉串" }, pepper: { name: "辣椒" }, corn: { name: "玉米" },
+  mushroom: { name: "口蘑" }, shrimp: { name: "烤虾" }, soda: { name: "汽水" }
+};
+
+const RECIPES = {
+  spicy: { name: "香辣肉串", items: ["skewer", "pepper"], icon: "skewer" },
+  veggie: { name: "炭烤双蔬", items: ["corn", "mushroom"], icon: "corn" },
+  seafood: { name: "海鲜畅饮", items: ["shrimp", "soda"], icon: "shrimp" }
+};
+
+const LEVELS = [
+  { name: "阿旺烧烤 · 试折", rows: 5, cols: 5, folds: 3, hint: "left", goals: { spicy: 2 }, items: [[1,0,"skewer"],[1,1,"pepper"],[3,0,"skewer"],[3,1,"pepper"]] },
+  { name: "阿旺烧烤 · 打烊单", rows: 5, cols: 5, folds: 4, hint: "top", goals: { veggie: 2, seafood: 1 }, items: [[0,1,"corn"],[1,1,"mushroom"],[0,3,"corn"],[1,3,"mushroom"],[3,4,"shrimp"],[3,3,"soda"]] },
+  { name: "河口夜市 · 三面单", rows: 6, cols: 6, folds: 5, goals: { spicy: 1, veggie: 1, seafood: 1 }, items: [[1,0,"skewer"],[1,1,"pepper"],[0,3,"corn"],[1,3,"mushroom"],[4,5,"shrimp"],[4,4,"soda"]] },
+  { name: "河口夜市 · 隔格打包", rows: 6, cols: 6, folds: 6, goals: { spicy: 2, veggie: 1 }, items: [[1,0,"skewer"],[1,2,"pepper"],[4,0,"skewer"],[4,2,"pepper"],[0,4,"corn"],[2,4,"mushroom"]] },
+  { name: "东门夜市 · 四向折", rows: 7, cols: 6, folds: 7, goals: { spicy: 2, veggie: 2, seafood: 1 }, items: [[1,0,"skewer"],[1,2,"pepper"],[5,0,"skewer"],[5,1,"pepper"],[0,2,"corn"],[2,2,"mushroom"],[6,4,"corn"],[4,4,"mushroom"],[3,5,"shrimp"],[3,4,"soda"]] },
+  { name: "东门夜市 · 最后一折", rows: 7, cols: 7, folds: 8, goals: { spicy: 2, veggie: 2, seafood: 2 }, items: [[1,0,"skewer"],[1,2,"pepper"],[5,6,"skewer"],[5,4,"pepper"],[0,2,"corn"],[2,2,"mushroom"],[6,4,"corn"],[4,4,"mushroom"],[3,0,"shrimp"],[3,2,"soda"],[2,6,"shrimp"],[2,4,"soda"]] }
+];
+
+const DIRECTIONS = ["left", "right", "top", "bottom"];
+const DIRECTION_LABELS = { left: "左边", right: "右边", top: "上边", bottom: "下边" };
+const recipeLookup = new Map(Object.entries(RECIPES).map(([id, recipe]) => [recipeKey(recipe.items), id]));
+const state = { level: 0, rows: 0, cols: 0, cells: [], foldsLeft: 0, foldsUsed: 0, packed: {}, history: [], combo: 0, maxCombo: 0, undo: 2, hints: 2, locked: false, sound: true, runId: 0 };
+const $ = (selector) => document.querySelector(selector);
+const cloth = $("#cloth");
+const frame = $("#clothFrame");
+let pointerStart = null;
+let audioContext = null;
+
+function emptyGrid(rows, cols) { return Array.from({ length: rows }, () => Array.from({ length: cols }, () => [])); }
+function cloneCells(cells) { return cells.map((row) => row.map((cell) => [...cell])); }
+function itemSvg(type) { return `<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#fold-${type}"></use></svg>`; }
+function recipeKey(items) { return [...items].sort().join("+"); }
+
+function mergeItems(target, source, packed, packedNow) {
+  target.push(...source);
+  let matched = true;
+  while (matched) {
+    matched = false;
+    for (let first = 0; first < target.length; first += 1) {
+      for (let second = first + 1; second < target.length; second += 1) {
+        const recipeId = recipeLookup.get(recipeKey([target[first], target[second]]));
+        if (!recipeId) continue;
+        target.splice(second, 1); target.splice(first, 1);
+        packed[recipeId] = (packed[recipeId] || 0) + 1;
+        packedNow.push(recipeId); matched = true; break;
+      }
+      if (matched) break;
+    }
+  }
+}
+
+function canFold(snapshot, direction) {
+  if (direction === "left" || direction === "right") return snapshot.cols > 2;
+  return snapshot.rows > 2;
+}
+
+function simulateFold(snapshot, direction) {
+  if (!DIRECTIONS.includes(direction) || !canFold(snapshot, direction)) return null;
+  const next = { rows: snapshot.rows, cols: snapshot.cols, cells: cloneCells(snapshot.cells), packed: { ...snapshot.packed }, packedNow: [] };
+  if (direction === "left") {
+    for (let row = 0; row < next.rows; row += 1) { mergeItems(next.cells[row][1], next.cells[row][0], next.packed, next.packedNow); next.cells[row].shift(); }
+    next.cols -= 1;
+  } else if (direction === "right") {
+    for (let row = 0; row < next.rows; row += 1) { mergeItems(next.cells[row][next.cols - 2], next.cells[row][next.cols - 1], next.packed, next.packedNow); next.cells[row].pop(); }
+    next.cols -= 1;
+  } else if (direction === "top") {
+    for (let col = 0; col < next.cols; col += 1) mergeItems(next.cells[1][col], next.cells[0][col], next.packed, next.packedNow);
+    next.cells.shift(); next.rows -= 1;
+  } else {
+    for (let col = 0; col < next.cols; col += 1) mergeItems(next.cells[next.rows - 2][col], next.cells[next.rows - 1][col], next.packed, next.packedNow);
+    next.cells.pop(); next.rows -= 1;
+  }
+  return next;
+}
+
+function goalsComplete(packed, levelIndex = state.level) { return Object.entries(LEVELS[levelIndex].goals).every(([id, count]) => (packed[id] || 0) >= count); }
+function hasOverflow(cells) { return cells.some((row) => row.some((cell) => cell.length > 3)); }
+function snapshotKey(snapshot) {
+  const cells = snapshot.cells.map((row) => row.map((cell) => [...cell].sort().join(".")).join(",")).join("/");
+  const packed = Object.keys(RECIPES).map((id) => snapshot.packed[id] || 0).join(",");
+  return `${snapshot.rows}x${snapshot.cols}|${cells}|${packed}`;
+}
+
+function findSolution(snapshot, levelIndex, maxDepth) {
+  if (goalsComplete(snapshot.packed, levelIndex)) return [];
+  const queue = [{ ...snapshot, cells: cloneCells(snapshot.cells), packed: { ...snapshot.packed }, path: [] }];
+  const visited = new Set([snapshotKey(snapshot)]);
+  for (let cursor = 0; cursor < queue.length; cursor += 1) {
+    const current = queue[cursor];
+    if (current.path.length >= maxDepth) continue;
+    for (const direction of DIRECTIONS) {
+      const next = simulateFold(current, direction);
+      if (!next || hasOverflow(next.cells)) continue;
+      const path = [...current.path, direction];
+      if (goalsComplete(next.packed, levelIndex)) return path;
+      const key = snapshotKey(next);
+      if (visited.has(key)) continue;
+      visited.add(key); queue.push({ ...next, path });
+    }
+  }
+  return null;
+}
+
+function levelSnapshot(index) {
+  const config = LEVELS[index]; const cells = emptyGrid(config.rows, config.cols);
+  config.items.forEach(([row, col, type]) => cells[row][col].push(type));
+  return { rows: config.rows, cols: config.cols, cells, packed: {} };
+}
+
+function createLevel(index) {
+  const normalized = ((index % LEVELS.length) + LEVELS.length) % LEVELS.length;
+  const config = LEVELS[normalized]; const fresh = levelSnapshot(normalized);
+  state.runId += 1; state.level = normalized; state.rows = fresh.rows; state.cols = fresh.cols; state.cells = fresh.cells;
+  state.foldsLeft = config.folds; state.foldsUsed = 0; state.packed = {}; state.history = []; state.combo = 0; state.maxCombo = 0; state.undo = 2; state.hints = 2; state.locked = false;
+  pointerStart = null; $("#stallName").textContent = config.name; $("#levelStep").textContent = `${normalized + 1} / ${LEVELS.length}`; $("#modal").hidden = true;
+  clearPreview(); render();
+  if (config.hint) window.setTimeout(() => highlightEdge(config.hint), 450);
+}
+
+function render() {
+  cloth.innerHTML = ""; cloth.className = "cloth";
+  cloth.style.gridTemplateColumns = `repeat(${state.cols}, 1fr)`; cloth.style.gridTemplateRows = `repeat(${state.rows}, 1fr)`;
+  state.cells.forEach((row, rowIndex) => row.forEach((items, colIndex) => {
+    const cell = document.createElement("div"); cell.className = "cloth-cell"; cell.dataset.row = rowIndex; cell.dataset.col = colIndex;
+    const holder = document.createElement("div"); holder.className = "cell-items";
+    items.slice(0, 3).forEach((type) => { const item = document.createElement("span"); item.className = "food-item"; item.title = ITEMS[type].name; item.setAttribute("aria-label", ITEMS[type].name); item.innerHTML = itemSvg(type); holder.appendChild(item); });
+    if (items.length > 1) { const count = document.createElement("b"); count.className = "stack-count"; count.textContent = items.length; holder.appendChild(count); }
+    cell.appendChild(holder); cloth.appendChild(cell);
+  }));
+  renderOrders(); renderPacked(); renderControls();
+}
+
+function renderOrders() {
+  const goals = LEVELS[state.level].goals;
+  $("#recipeList").innerHTML = Object.entries(goals).map(([id, target]) => { const recipe = RECIPES[id]; const done = state.packed[id] || 0; return `<div class="recipe-chip ${done >= target ? "complete" : ""}"><div class="recipe-icons">${recipe.items.map(itemSvg).join("")}</div><span>${recipe.name}<b>${done}/${target}</b></span></div>`; }).join("");
+  $("#foldsValue").textContent = state.foldsLeft;
+}
+
+function renderPacked() {
+  const bags = [];
+  Object.entries(state.packed).forEach(([id, count]) => { for (let bag = 0; bag < count; bag += 1) bags.push(`<span class="bag" title="${RECIPES[id].name}">${itemSvg(RECIPES[id].icon)}</span>`); });
+  $("#packedBags").innerHTML = bags.join(""); $("#packedTotal").textContent = bags.length;
+}
+
+function renderControls() {
+  $("#undoCount").textContent = state.undo; $("#hintCount").textContent = state.hints;
+  $("#undoButton").disabled = state.undo <= 0 || !state.history.length || state.locked; $("#hintButton").disabled = state.hints <= 0 || state.locked;
+  for (const direction of DIRECTIONS) document.querySelector(`[data-fold="${direction}"]`).disabled = state.foldsLeft <= 0 || state.locked || !canFold(state, direction);
+}
+
+function saveHistory() { state.history.push({ rows: state.rows, cols: state.cols, cells: cloneCells(state.cells), foldsLeft: state.foldsLeft, foldsUsed: state.foldsUsed, packed: { ...state.packed }, combo: state.combo, maxCombo: state.maxCombo }); }
+function markFoldSource(direction) {
+  [...cloth.children].forEach((cell) => { const row = Number(cell.dataset.row); const col = Number(cell.dataset.col); const source = (direction === "left" && col === 0) || (direction === "right" && col === state.cols - 1) || (direction === "top" && row === 0) || (direction === "bottom" && row === state.rows - 1); if (source) cell.classList.add("fold-source"); });
+}
+
+function fold(direction) {
+  if (state.locked || state.foldsLeft <= 0) return false;
+  const result = simulateFold(state, direction); if (!result) return false;
+  saveHistory(); state.locked = true; clearPreview(); renderControls(); markFoldSource(direction); cloth.classList.add(`fold-${direction}`); beep(380, 0.09);
+  const runId = state.runId;
+  window.setTimeout(() => { if (runId !== state.runId) return; applyFoldResult(result); state.locked = false; render(); checkResult(); }, 430);
+  return true;
+}
+
+function applyFoldResult(result) {
+  state.rows = result.rows; state.cols = result.cols; state.cells = result.cells; state.packed = result.packed; state.foldsLeft -= 1; state.foldsUsed += 1;
+  if (result.packedNow.length) { state.combo = result.packedNow.length; state.maxCombo = Math.max(state.maxCombo, state.combo); showToast(state.combo > 1 ? `连锁打包 ×${state.combo}` : RECIPES[result.packedNow[0]].name); beep(720 + state.combo * 80, 0.16); } else state.combo = 0;
+}
+
+function checkResult() { if (goalsComplete(state.packed)) showModal(true); else if (hasOverflow(state.cells)) showModal(false, "mixed"); else if (state.foldsLeft <= 0) showModal(false, "folds"); }
+function showModal(won, reason = "") {
+  state.locked = true; renderControls(); const isLast = state.level === LEVELS.length - 1;
+  $("#modalStamp").textContent = won ? "收摊完成" : "打包失败";
+  $("#modalTitle").textContent = won ? (isLast ? "今晚，全部收好！" : "这一折，漂亮！") : reason === "mixed" ? "袋子混装了" : "折数用完了";
+  $("#modalBody").textContent = won ? (isLast ? "六个摊位全部打包，明晚再见。" : "订单全部打包，今晚准时下班。") : reason === "mixed" ? "一个格子最多叠放三件未配对物品。" : "换一个折叠顺序，就能让食材在正确位置相遇。";
+  $("#resultFolds").textContent = state.foldsUsed; $("#resultCombo").textContent = `×${state.maxCombo}`;
+  $("#modalPrimary").textContent = won ? (isLast ? "再玩一轮" : "下一摊") : "重新挑战"; $("#modalPrimary").dataset.action = won ? "next" : "restart"; $("#modal").hidden = false; beep(won ? 900 : 180, 0.22);
+}
+
+function undo() { if (state.undo <= 0 || !state.history.length || state.locked) return; const previous = state.history.pop(); Object.assign(state, previous, { cells: cloneCells(previous.cells), undo: state.undo - 1 }); render(); }
+function hint() {
+  if (state.hints <= 0 || state.locked) return;
+  state.hints -= 1; const solution = findSolution(state, state.level, state.foldsLeft);
+  if (solution?.length) { highlightEdge(solution[0]); showToast(`${DIRECTION_LABELS[solution[0]]}这一折`); }
+  else if (state.history.length && state.undo > 0) showToast("先撤回一步"); else showToast("重新挑战这摊");
+  renderControls();
+}
+function highlightEdge(direction) { const className = `hint-${direction}`; frame.classList.add(className); window.setTimeout(() => frame.classList.remove(className), 1700); }
+function showToast(text) { const toast = $("#toast"); toast.textContent = text; toast.classList.add("show"); window.setTimeout(() => toast.classList.remove("show"), 1200); }
+function beep(frequency, duration) {
+  if (!state.sound) return; const AudioContextClass = window.AudioContext || window.webkitAudioContext; if (!AudioContextClass) return;
+  audioContext ||= new AudioContextClass(); const oscillator = audioContext.createOscillator(); const gain = audioContext.createGain(); oscillator.frequency.value = frequency;
+  gain.gain.setValueAtTime(0.035, audioContext.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration); oscillator.connect(gain).connect(audioContext.destination); oscillator.start(); oscillator.stop(audioContext.currentTime + duration);
+}
+
+function edgeAt(rx, ry) {
+  const candidates = []; if (rx < 0.24) candidates.push([rx, "left"]); if (rx > 0.76) candidates.push([1 - rx, "right"]); if (ry < 0.24) candidates.push([ry, "top"]); if (ry > 0.76) candidates.push([1 - ry, "bottom"]);
+  candidates.sort((first, second) => first[0] - second[0]); return candidates[0]?.[1] || null;
+}
+function dragDistance(direction, dx, dy) { if (direction === "left") return dx; if (direction === "right") return -dx; if (direction === "top") return dy; return -dy; }
+function clearPreview() { DIRECTIONS.forEach((direction) => cloth.classList.remove(`preview-${direction}`)); }
+
+cloth.addEventListener("pointerdown", (event) => {
+  if (state.locked) return; const rect = cloth.getBoundingClientRect(); const rx = (event.clientX - rect.left) / rect.width; const ry = (event.clientY - rect.top) / rect.height; const direction = edgeAt(rx, ry);
+  if (!direction || !canFold(state, direction)) return; pointerStart = { x: event.clientX, y: event.clientY, direction }; cloth.setPointerCapture(event.pointerId);
+});
+cloth.addEventListener("pointermove", (event) => { if (!pointerStart) return; const distance = dragDistance(pointerStart.direction, event.clientX - pointerStart.x, event.clientY - pointerStart.y); clearPreview(); if (distance > 10) cloth.classList.add(`preview-${pointerStart.direction}`); });
+cloth.addEventListener("pointerup", (event) => { if (!pointerStart) return; const { direction, x, y } = pointerStart; pointerStart = null; clearPreview(); if (dragDistance(direction, event.clientX - x, event.clientY - y) > 35) fold(direction); });
+cloth.addEventListener("pointercancel", () => { pointerStart = null; clearPreview(); });
+
+document.querySelectorAll("[data-fold]").forEach((button) => button.addEventListener("click", () => fold(button.dataset.fold)));
+$("#undoButton").addEventListener("click", undo); $("#hintButton").addEventListener("click", hint); $("#restartButton").addEventListener("click", () => createLevel(state.level));
+$("#soundButton").addEventListener("click", (event) => { state.sound = !state.sound; event.currentTarget.textContent = state.sound ? "♪" : "×"; event.currentTarget.setAttribute("aria-pressed", String(state.sound)); });
+$("#modalPrimary").addEventListener("click", (event) => createLevel(event.currentTarget.dataset.action === "next" ? state.level + 1 : state.level)); $("#modalSecondary").addEventListener("click", () => createLevel(state.level));
+
+window.__foldGame = {
+  levels: LEVELS, recipes: RECIPES, createLevel, fold, findSolution, simulateFold,
+  solveLevel(index) { const normalized = ((index % LEVELS.length) + LEVELS.length) % LEVELS.length; return findSolution(levelSnapshot(normalized), normalized, LEVELS[normalized].folds); },
+  getState() { return { ...state, cells: cloneCells(state.cells), packed: { ...state.packed } }; }
+};
+
+const requested = Number(new URLSearchParams(window.location.search).get("level"));
+createLevel(Number.isInteger(requested) && requested > 0 ? requested - 1 : 0);

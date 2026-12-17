@@ -3,162 +3,90 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#17130f">
-  <title>今晚收摊 - 玩法原型</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta name="theme-color" content="#18201b">
+  <title>一折收摊 - 玩法原型</title>
+  <link rel="stylesheet" href="fold.css">
 </head>
 <body>
   <svg class="sprite-sheet" aria-hidden="true">
     <defs>
-      <linearGradient id="meat-glaze" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb06e"/><stop offset=".42" stop-color="#d95635"/><stop offset="1" stop-color="#76231d"/></linearGradient>
-      <linearGradient id="corn-gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff7a0"/><stop offset=".48" stop-color="#f5c62d"/><stop offset="1" stop-color="#bc7110"/></linearGradient>
-      <linearGradient id="purple-skin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d28bea"/><stop offset=".46" stop-color="#8439a6"/><stop offset="1" stop-color="#351044"/></linearGradient>
-      <linearGradient id="shrimp-shell" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffbd7d"/><stop offset=".5" stop-color="#ee7246"/><stop offset="1" stop-color="#a62f2a"/></linearGradient>
-      <linearGradient id="tofu-toast" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff2b8"/><stop offset=".55" stop-color="#e8b647"/><stop offset="1" stop-color="#a9651e"/></linearGradient>
-      <filter id="icon-shadow"><feDropShadow dx="0" dy="2.5" stdDeviation="1.7" flood-color="#160d08" flood-opacity=".52"/></filter>
+      <linearGradient id="fold-meat" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb06e"/><stop offset=".45" stop-color="#d95635"/><stop offset="1" stop-color="#76231d"/></linearGradient>
+      <linearGradient id="fold-corn-fill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff7a0"/><stop offset=".5" stop-color="#f5c62d"/><stop offset="1" stop-color="#bc7110"/></linearGradient>
+      <linearGradient id="fold-shrimp-fill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffbd7d"/><stop offset=".5" stop-color="#ee7246"/><stop offset="1" stop-color="#a62f2a"/></linearGradient>
+      <filter id="fold-shadow"><feDropShadow dx="0" dy="2.5" stdDeviation="1.7" flood-color="#160d08" flood-opacity=".55"/></filter>
     </defs>
-    <symbol id="item-skewer" viewBox="0 0 64 64">
-      <path d="M12 54 52 10" stroke="#7b4926" stroke-width="4" stroke-linecap="round"/>
-      <g fill="url(#meat-glaze)" stroke="#69291f" stroke-width="2.5" filter="url(#icon-shadow)"><rect x="13" y="37" width="17" height="14" rx="4" transform="rotate(-44 21 44)"/><rect x="26" y="25" width="17" height="14" rx="4" transform="rotate(-44 34 32)"/><rect x="38" y="13" width="17" height="14" rx="4" transform="rotate(-44 46 20)"/></g>
-      <path d="m19 40 5-2m8-10 5-2m8-10 5-2" stroke="#ffcf83" stroke-width="2" stroke-linecap="round"/>
-      <path d="m17 47 7-7m6-5 7-7m5-6 7-7" stroke="#55231d" stroke-width="1.7" stroke-linecap="round" opacity=".8"/>
-      <circle cx="25" cy="39" r="1.2" fill="#fff1bc"/><circle cx="39" cy="26" r="1" fill="#fff1bc"/>
+    <symbol id="fold-skewer" viewBox="0 0 64 64">
+      <path d="M12 54 52 10" stroke="#70401f" stroke-width="4" stroke-linecap="round"/>
+      <g fill="url(#fold-meat)" stroke="#5b211a" stroke-width="2.5" filter="url(#fold-shadow)"><rect x="13" y="37" width="17" height="14" rx="4" transform="rotate(-44 21 44)"/><rect x="26" y="25" width="17" height="14" rx="4" transform="rotate(-44 34 32)"/><rect x="38" y="13" width="17" height="14" rx="4" transform="rotate(-44 46 20)"/></g>
+      <path d="m17 47 7-7m6-5 7-7m5-6 7-7" stroke="#4b1d18" stroke-width="1.7"/><path d="m19 40 5-2m8-10 5-2m8-10 5-2" stroke="#ffd49a" stroke-width="2"/>
     </symbol>
-    <symbol id="item-corn" viewBox="0 0 64 64">
+    <symbol id="fold-pepper" viewBox="0 0 64 64">
+      <path d="M35 16c10 1 15 8 13 18-3 15-17 24-31 19-8-3-8-12-1-16 6-3 10-8 11-14 1-5 3-7 8-7Z" fill="#ef4d3f" stroke="#8d2928" stroke-width="2.7" filter="url(#fold-shadow)"/>
+      <path d="M34 18c-2-7 0-11 6-13 1 6 0 10-3 13Z" fill="#55a54b" stroke="#285f35" stroke-width="2.2"/><path d="M19 44c8 1 17-6 20-14" fill="none" stroke="#ffb08d" stroke-width="2.4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="fold-corn" viewBox="0 0 64 64">
       <path d="M17 49c-5-9-3-21 4-29l8 29Z" fill="#4b9b4b" stroke="#285d35" stroke-width="2.5"/><path d="M47 49c5-9 3-21-4-29l-8 29Z" fill="#72b84e" stroke="#285d35" stroke-width="2.5"/>
-      <rect x="22" y="8" width="20" height="45" rx="10" fill="url(#corn-gold)" stroke="#9c6619" stroke-width="2.5" filter="url(#icon-shadow)"/>
-      <path d="M27 14v33m7-35v36m-12-25h20M22 34h20" stroke="#d88c14" stroke-width="1.5" opacity=".75"/>
-      <path d="m25 19 5 3m6 11 5 3m-16 6 5 3" stroke="#744218" stroke-width="2.2" stroke-linecap="round" opacity=".72"/>
-      <path d="M25 14c3-3 8-4 12-1" fill="none" stroke="#fff8bd" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+      <rect x="22" y="8" width="20" height="45" rx="10" fill="url(#fold-corn-fill)" stroke="#9c6619" stroke-width="2.5" filter="url(#fold-shadow)"/><path d="M27 14v33m7-35v36m-12-25h20M22 34h20" stroke="#d88c14" stroke-width="1.5"/><path d="m25 19 5 3m6 11 5 3" stroke="#744218" stroke-width="2.2"/>
     </symbol>
-    <symbol id="item-eggplant" viewBox="0 0 64 64">
-      <path d="M45 15c8 8 5 23-7 34-10 9-23 8-28 2-5-6 1-18 11-27 9-8 18-13 24-9Z" fill="url(#purple-skin)" stroke="#3b1d4a" stroke-width="2.8" filter="url(#icon-shadow)"/>
-      <path d="M40 17c-1-7 3-11 9-10-1 4-3 7-6 10 5-1 8 1 10 4-6 2-11 1-15-3Z" fill="#5eaa4f" stroke="#2f6536" stroke-width="2"/>
-      <path d="M20 42c8 5 17 1 23-8" fill="none" stroke="#cf9be9" stroke-width="2.5" stroke-linecap="round" opacity=".65"/>
-      <path d="M24 20c5-4 10-6 14-5" fill="none" stroke="#f0c2ff" stroke-width="3" stroke-linecap="round" opacity=".7"/>
-      <circle cx="18" cy="43" r="1.2" fill="#bc74d1" opacity=".7"/><circle cx="26" cy="49" r=".9" fill="#bc74d1"/>
+    <symbol id="fold-mushroom" viewBox="0 0 64 64">
+      <path d="M24 31h16l4 21c-7 5-17 5-24 0Z" fill="#f2d8a7" stroke="#8e6448" stroke-width="2.5" filter="url(#fold-shadow)"/><path d="M9 32C10 17 19 9 32 9s22 8 23 23c-14 5-32 5-46 0Z" fill="#df6b45" stroke="#853b2c" stroke-width="2.8"/>
+      <circle cx="22" cy="20" r="3" fill="#ffd69d"/><circle cx="38" cy="17" r="4" fill="#ffd69d"/><path d="M16 32c8-5 24-5 32 0" fill="none" stroke="#8e5b42" stroke-width="1.5"/>
     </symbol>
-    <symbol id="item-pepper" viewBox="0 0 64 64">
-      <path d="M35 16c10 1 15 8 13 18-3 15-17 24-31 19-8-3-8-12-1-16 6-3 10-8 11-14 1-5 3-7 8-7Z" fill="#ef4d3f" stroke="#8d2928" stroke-width="2.7" filter="url(#icon-shadow)"/>
-      <path d="M34 18c-2-7 0-11 6-13 1 6 0 10-3 13Z" fill="#55a54b" stroke="#285f35" stroke-width="2.2"/>
-      <path d="M19 44c8 1 17-6 20-14" fill="none" stroke="#ff9e76" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="m22 39 5 2m9-13 5 1" stroke="#6f2523" stroke-width="2.4" stroke-linecap="round" opacity=".75"/>
-      <circle cx="31" cy="34" r="2" fill="#8e2d29" opacity=".65"/>
+    <symbol id="fold-shrimp" viewBox="0 0 64 64">
+      <path d="M51 17C38 4 15 10 11 28 7 44 22 56 37 51c9-3 12-13 7-19-4-5-12-4-15 2-2 4 1 8 5 8" fill="none" stroke="url(#fold-shrimp-fill)" stroke-width="11" stroke-linecap="round" filter="url(#fold-shadow)"/><path d="M46 16 56 8m-6 12 9-2M17 23l10 5m-12 5 11 2m-6 10 9-4" stroke="#8c332c" stroke-width="2"/><circle cx="47" cy="15" r="2" fill="#352019"/>
     </symbol>
-    <symbol id="item-mushroom" viewBox="0 0 64 64">
-      <path d="M24 31h16l4 21c-7 5-17 5-24 0Z" fill="#f2d8a7" stroke="#8e6448" stroke-width="2.5" filter="url(#icon-shadow)"/>
-      <path d="M9 32C10 17 19 9 32 9s22 8 23 23c-14 5-32 5-46 0Z" fill="#df6b45" stroke="#853b2c" stroke-width="2.8"/>
-      <circle cx="22" cy="20" r="3" fill="#ffd69d"/><circle cx="38" cy="17" r="4" fill="#ffd69d"/><circle cx="47" cy="27" r="2.5" fill="#ffd69d"/>
-      <path d="M16 32c8-5 24-5 32 0M27 36l-3 15m12-15 3 15" fill="none" stroke="#8e5b42" stroke-width="1.5" opacity=".62"/>
-      <path d="M15 25c4-8 10-12 18-12" fill="none" stroke="#ffb887" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>
-    </symbol>
-    <symbol id="item-shrimp" viewBox="0 0 64 64">
-      <path d="M51 17C38 4 15 10 11 28 7 44 22 56 37 51c9-3 12-13 7-19-4-5-12-4-15 2-2 4 1 8 5 8" fill="none" stroke="url(#shrimp-shell)" stroke-width="11" stroke-linecap="round" filter="url(#icon-shadow)"/>
-      <path d="M46 16 56 8m-6 12 9-2M17 23l10 5m-12 5 11 2m-6 10 9-4" stroke="#9c3e32" stroke-width="2" stroke-linecap="round"/>
-      <circle cx="47" cy="15" r="2" fill="#3c2118"/>
-      <path d="M42 12c-9-3-18 0-23 7" fill="none" stroke="#ffe0b0" stroke-width="2" stroke-linecap="round" opacity=".75"/>
-      <path d="m17 27 8 4m-9 7 9 1m2 9 5-5" stroke="#7e2926" stroke-width="1.6" opacity=".7"/>
-    </symbol>
-    <symbol id="item-squid" viewBox="0 0 64 64">
-      <path d="M32 7c10 0 18 11 17 27-9 6-25 6-34 0C14 18 22 7 32 7Z" fill="#f3c7ac" stroke="#9e665c" stroke-width="2.7" filter="url(#icon-shadow)"/>
-      <path d="M19 36c-3 8-5 14-1 20m10-18c-2 9-1 15 2 19m6-19c2 8 1 14-2 19m11-21c3 8 5 14 1 20" fill="none" stroke="#d58f83" stroke-width="4" stroke-linecap="round"/>
-      <circle cx="26" cy="27" r="2.5" fill="#392622"/><circle cx="38" cy="27" r="2.5" fill="#392622"/>
-      <path d="m22 18 5 3m10-5 5 3m-19 14 18 0" stroke="#9d534d" stroke-width="1.8" stroke-linecap="round" opacity=".75"/>
-      <circle cx="30" cy="13" r="1.2" fill="#fff0df"/><circle cx="37" cy="20" r="1" fill="#fff0df"/>
-    </symbol>
-    <symbol id="item-tofu" viewBox="0 0 64 64">
-      <path d="m10 23 28-12 16 10-28 13Z" fill="url(#tofu-toast)" stroke="#96662e" stroke-width="2.5"/>
-      <path d="m10 23 16 11v21L10 44Z" fill="#e5b956" stroke="#96662e" stroke-width="2.5"/>
-      <path d="m26 34 28-13v21L26 55Z" fill="#f5d477" stroke="#96662e" stroke-width="2.5" filter="url(#icon-shadow)"/>
-      <circle cx="37" cy="38" r="2" fill="#c88732"/><circle cx="47" cy="32" r="1.5" fill="#c88732"/>
-      <path d="m22 19 8-3m3 11 9-4m-10 17 7-3" stroke="#8b4b1c" stroke-width="2" stroke-linecap="round" opacity=".7"/>
-      <circle cx="29" cy="21" r="1.3" fill="#fff4c9"/><circle cx="43" cy="17" r="1" fill="#fff4c9"/>
-    </symbol>
-    <symbol id="item-soda" viewBox="0 0 64 64">
-      <path d="M18 18h31l-4 38H22Z" fill="#55b9c6" stroke="#276b78" stroke-width="2.7" filter="url(#icon-shadow)"/>
-      <path d="M16 16h35v7H16Z" fill="#f5d9a1" stroke="#80573d" stroke-width="2.5"/>
-      <path d="m38 18 5-12" stroke="#ef6254" stroke-width="4" stroke-linecap="round"/>
-      <path d="M24 30c5-5 12 5 18 0v12c-6 5-13-5-18 0Z" fill="#f1cd43" opacity=".95"/>
-      <path d="M23 24c5-3 13-3 19 0" fill="none" stroke="#bdeff1" stroke-width="2" opacity=".8"/>
-      <circle cx="28" cy="28" r="1.6" fill="#d8ffff"/><circle cx="39" cy="47" r="1.2" fill="#d8ffff"/><circle cx="45" cy="26" r="1" fill="#d8ffff"/>
+    <symbol id="fold-soda" viewBox="0 0 64 64">
+      <path d="M18 18h31l-4 38H22Z" fill="#55b9c6" stroke="#276b78" stroke-width="2.7" filter="url(#fold-shadow)"/><path d="M16 16h35v7H16Z" fill="#f5d9a1" stroke="#80573d" stroke-width="2.5"/><path d="m38 18 5-12" stroke="#ef6254" stroke-width="4"/><path d="M24 30c5-5 12 5 18 0v12c-6 5-13-5-18 0Z" fill="#f1cd43"/><circle cx="28" cy="27" r="1.6" fill="#d8ffff"/><circle cx="40" cy="47" r="1.2" fill="#d8ffff"/>
     </symbol>
   </svg>
+
   <main class="game-shell">
     <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">收</span>
-        <h1>今晚收摊</h1>
-      </div>
-      <div class="header-actions">
-        <button class="icon-button" id="soundButton" type="button" title="开关音效" aria-label="开关音效">♪</button>
-        <button class="icon-button" id="restartButton" type="button" title="重新开始" aria-label="重新开始">↻</button>
+      <div class="brand"><span class="brand-mark">折</span><div><h1>一折收摊</h1><p><span id="stallName">阿旺烧烤 · 试折</span><b id="levelStep">1 / 6</b></p></div></div>
+      <div class="top-actions">
+        <button id="soundButton" class="icon-button" type="button" aria-label="开关音效" title="开关音效">♪</button>
+        <button id="restartButton" class="icon-button" type="button" aria-label="重新开始" title="重新开始">↻</button>
       </div>
     </header>
 
-    <section class="board-wrap">
-      <div class="board-caption">
-        <strong id="stallName">阿旺烧烤 · 教学摊</strong>
-        <span>第 <b id="levelValue">01</b> 关</span>
-        <span class="closing-time" id="timerValue">不限时</span>
-      </div>
-      <div class="time-track" aria-hidden="true"><span id="timeFill"></span></div>
-      <div class="awning" aria-hidden="true"></div>
-      <div class="board-stage">
-        <div id="board" class="board" aria-label="摊位物品区"></div>
-        <div class="board-overlay" aria-live="polite">
-          <span class="order-brief" id="orderText">打包全部食材</span>
-          <span>剩余 <b id="remainingValue">36</b></span>
-          <span>连消 <b id="comboValue">×1</b></span>
-          <span>得分 <b id="scoreValue">0</b></span>
-        </div>
-      </div>
-      <div class="stall-front" aria-hidden="true">
-        <span>阿 旺 烧 烤</span>
-      </div>
+    <section class="order-bar" aria-label="当前订单">
+      <div id="recipeList" class="recipe-list"></div>
+      <div class="fold-count"><small>剩余折数</small><strong id="foldsValue">3</strong></div>
     </section>
 
-    <section class="tray-area" aria-label="打包收纳栏">
-      <div class="tray-heading">
-        <span>待打包</span>
-        <small>三个相同物品自动装袋</small>
-      </div>
-      <div id="tray" class="tray"></div>
+    <section class="cloth-frame" id="clothFrame">
+      <div class="bulb-row" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <button class="edge-control edge-top" data-fold="top" type="button" aria-label="从上向下折叠">↓</button>
+      <button class="edge-control edge-right" data-fold="right" type="button" aria-label="从右向左折叠">←</button>
+      <button class="edge-control edge-bottom" data-fold="bottom" type="button" aria-label="从下向上折叠">↑</button>
+      <button class="edge-control edge-left" data-fold="left" type="button" aria-label="从左向右折叠">→</button>
+      <div id="cloth" class="cloth" aria-label="可折叠桌布"></div>
+      <div class="cloth-label">阿 旺 烧 烤</div>
+    </section>
+
+    <section class="packed-area" aria-label="已打包订单" aria-live="polite">
+      <div class="packed-heading"><span>已打包</span><strong id="packedTotal">0</strong></div>
+      <div id="packedBags" class="packed-bags"></div>
     </section>
 
     <nav class="tool-row" aria-label="游戏工具">
-      <button id="undoButton" class="tool-button" type="button">
-        <span class="tool-icon" aria-hidden="true">↶</span>
-        <span>撤回</span>
-        <b id="undoCount">3</b>
-      </button>
-      <button id="shuffleButton" class="tool-button" type="button">
-        <span class="tool-icon" aria-hidden="true">⤨</span>
-        <span>洗牌</span>
-        <b id="shuffleCount">2</b>
-      </button>
-      <button id="hintButton" class="tool-button" type="button">
-        <span class="tool-icon" aria-hidden="true">?</span>
-        <span>提示</span>
-        <b id="hintCount">3</b>
-      </button>
+      <button id="undoButton" class="tool-button" type="button"><span>↶</span><b>撤回</b><em id="undoCount">2</em></button>
+      <button id="hintButton" class="tool-button" type="button"><span>✦</span><b>提示</b><em id="hintCount">2</em></button>
     </nav>
-
   </main>
 
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="modal" class="modal" hidden>
     <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-      <span id="modalStamp" class="modal-stamp">收摊成功</span>
-      <h2 id="modalTitle">今晚准时下班</h2>
-      <p id="modalBody">所有食材都已打包，街坊口碑 +1。</p>
-      <div class="result-stats">
-        <div><strong id="resultClicks">0</strong><span>步数</span></div>
-        <div><strong id="resultCombo">0</strong><span>最高连击</span></div>
-      </div>
+      <span id="modalStamp">收摊完成</span>
+      <h2 id="modalTitle">这一折，漂亮！</h2>
+      <p id="modalBody">订单全部打包，今晚准时下班。</p>
+      <div class="result-row"><div><strong id="resultFolds">0</strong><small>使用折数</small></div><div><strong id="resultCombo">0</strong><small>最高连包</small></div></div>
       <button id="modalPrimary" class="primary-button" type="button">下一摊</button>
-      <button id="modalSecondary" class="secondary-button" type="button">再玩一次</button>
+      <button id="modalSecondary" class="secondary-button" type="button">重新挑战</button>
     </div>
   </div>
 
-  <script src="game.js"></script>
+  <script src="fold-game.js"></script>
 </body>
 </html>
