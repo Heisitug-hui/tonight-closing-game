@@ -168,17 +168,17 @@ button { font: inherit; }
   border-radius: 6px;
   color: #1e2822;
   background:
-    linear-gradient(135deg, rgba(255,255,255,.72), transparent 32%),
-    linear-gradient(160deg, #f7f0dc, #dfe9d6);
-  box-shadow: 0 3px 0 #526457, 0 7px 11px rgba(0,0,0,.42);
+    radial-gradient(circle at 24% 15%, rgba(255,255,255,.9), transparent 28%),
+    linear-gradient(160deg, #fbf4df, #dce8d5 68%, #c4d2c5);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.65), 0 4px 0 #4c5f53, 0 9px 15px rgba(0,0,0,.5);
   cursor: pointer;
   transform: translate(-50%, -50%) rotate(var(--rotation, 0deg));
   transition: transform .13s ease, filter .13s ease, opacity .18s ease;
   touch-action: manipulation;
 }
 .tile::after { content: ""; position: absolute; inset: 3px; border: 1px solid rgba(47,78,59,.14); border-radius: 3px; pointer-events: none; }
-.tile .item-art { display: block; width: 72%; height: 66%; margin: 0 auto; overflow: visible; }
-.tile .item-name { display: block; width: 100%; overflow: hidden; color: #314138; font-size: clamp(6px, 1.75vw, 9px); font-weight: 800; line-height: 1.05; text-overflow: ellipsis; white-space: nowrap; }
+.tile .item-art { display: block; width: 80%; height: 70%; margin: 0 auto; overflow: visible; filter: saturate(1.08) contrast(1.04); }
+.tile .item-name { display: block; width: 100%; overflow: hidden; color: #26372e; font-size: clamp(7px, 2vw, 10px); font-weight: 900; line-height: 1.05; text-overflow: ellipsis; text-shadow: 0 1px rgba(255,255,255,.8); white-space: nowrap; }
 .tile.available:hover { z-index: 30 !important; transform: translate(-50%, -56%) rotate(var(--rotation, 0deg)) scale(1.07); border-color: var(--yellow); box-shadow: 0 4px 0 #a67c23, 0 9px 16px rgba(0,0,0,.48); }
 .tile.available:active { transform: translate(-50%, -50%) rotate(var(--rotation, 0deg)) scale(.95); }
 .tile.blocked { filter: brightness(.38) saturate(.35); cursor: not-allowed; }

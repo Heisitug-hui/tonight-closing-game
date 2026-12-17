@@ -36,14 +36,14 @@ const LAYOUTS = {
 };
 
 const LEVELS = [
-  { name: "阿旺烧烤 · 试营业", order: "先熟悉打包节奏", types: 4, layout: "compact", seed: 27, time: 0, tools: [3, 2, 3] },
-  { name: "阿旺烧烤 · 第一桌", order: "五种食材开始混单", types: 5, layout: "compact", seed: 61, time: 0, tools: [3, 2, 3] },
-  { name: "阿旺烧烤 · 加桌", order: "48 份食材，留意下层", types: 6, layout: "medium", seed: 103, time: 0, tools: [3, 2, 2] },
-  { name: "河口夜市 · 晚高峰", order: "别让散单塞满打包台", types: 7, layout: "medium", seed: 149, time: 180, tools: [3, 2, 2] },
-  { name: "河口夜市 · 排队王", order: "四层叠单，连消加分", types: 7, layout: "hard", seed: 211, time: 165, tools: [2, 1, 2] },
-  { name: "河口夜市 · 爆单", order: "八类混单，150 秒收完", types: 8, layout: "hard", seed: 277, time: 150, tools: [2, 1, 1] },
-  { name: "东门夜市 · 最后一波", order: "九类 72 份，失误就爆台", types: 9, layout: "expert", seed: 353, time: 150, tools: [1, 1, 0] },
-  { name: "东门夜市 · 极限收摊", order: "保持连消，冲击三星", types: 9, layout: "expert", seed: 419, time: 130, tools: [1, 0, 0] }
+  { name: "阿旺烧烤 · 试营业", order: "同类食材连续出现", types: 4, layout: "compact", seed: 27, time: 0, tools: [3, 2, 3], interleave: 1 },
+  { name: "阿旺烧烤 · 第一桌", order: "两类订单开始交错", types: 5, layout: "compact", seed: 61, time: 0, tools: [3, 2, 2], interleave: 2 },
+  { name: "阿旺烧烤 · 加桌", order: "48 份食材，三类交错", types: 6, layout: "medium", seed: 103, time: 210, tools: [2, 2, 2], interleave: 3 },
+  { name: "河口夜市 · 晚高峰", order: "七类混单，控制空槽", types: 7, layout: "medium", seed: 149, time: 180, tools: [2, 1, 2], interleave: 3 },
+  { name: "河口夜市 · 排队王", order: "60 份四层叠单", types: 7, layout: "hard", seed: 211, time: 165, tools: [2, 1, 1], interleave: 3 },
+  { name: "河口夜市 · 爆单", order: "八类混单，145 秒收完", types: 8, layout: "hard", seed: 277, time: 145, tools: [1, 1, 1], interleave: 3 },
+  { name: "东门夜市 · 最后一波", order: "九类 72 份，仅一次撤回", types: 9, layout: "expert", seed: 353, time: 125, tools: [1, 0, 0], interleave: 3 },
+  { name: "东门夜市 · 极限收摊", order: "零道具，105 秒极限局", types: 9, layout: "expert", seed: 419, time: 105, tools: [0, 0, 0], interleave: 3 }
 ];
 
 const state = {
@@ -77,17 +77,19 @@ function shuffle(values, random = Math.random) {
 function buildPositions(layoutName, random) {
   const positions = [];
   LAYOUTS[layoutName].forEach((layer) => {
-    const layerDriftX = (random() - .5) * 5;
-    const layerDriftY = (random() - .5) * 4;
+    const layerDriftX = (random() - .5) * 7;
+    const layerDriftY = (random() - .5) * 6;
     for (let row = 0; row < layer.rows; row += 1) {
       for (let col = 0; col < layer.columns; col += 1) {
-        const jitterX = (random() - .5) * 7;
-        const jitterY = (random() - .5) * 6;
+        const jitterX = (random() - .5) * 8;
+        const jitterY = (random() - .5) * 8;
+        const baseX = layer.startX + col * layer.gapX;
+        const baseY = 50 + (layer.startY + row * layer.gapY - 50) * 1.12;
         positions.push({
           key: `${layer.z}-${row}-${col}`,
           z: layer.z,
-          x: Math.max(8, Math.min(92, layer.startX + col * layer.gapX + layerDriftX + jitterX)),
-          y: Math.max(12, Math.min(88, layer.startY + row * layer.gapY + layerDriftY + jitterY)),
+          x: Math.max(7, Math.min(93, 50 + (baseX - 50) * 1.08 + layerDriftX + jitterX)),
+          y: Math.max(10, Math.min(90, baseY + layerDriftY + jitterY)),
           rotation: Math.round((random() - .5) * 14)
         });
       }
@@ -115,11 +117,11 @@ function makeRemovalOrder(positions, random) {
   return result;
 }
 
-function makeChallengingSequence(groupCount, typeCount, random) {
+function makeChallengingSequence(groupCount, typeCount, random, interleave = 3) {
   const groups = shuffle(Array.from({ length: groupCount }, (_, index) => index % typeCount), random);
   const sequence = [];
-  for (let index = 0; index < groups.length; index += 3) {
-    const windowTypes = groups.slice(index, index + 3);
+  for (let index = 0; index < groups.length; index += interleave) {
+    const windowTypes = groups.slice(index, index + interleave);
     for (let pass = 0; pass < 3; pass += 1) sequence.push(...windowTypes);
   }
   return sequence.map((typeIndex) => ITEMS[typeIndex].id);
@@ -136,9 +138,9 @@ function createLevel(levelIndex) {
   const config = state.config;
   const random = seededRandom(config.seed + Math.floor(Math.random() * 1000000));
   const positions = buildPositions(config.layout, random);
-  state.tileSize = config.layout === "expert" ? 11.8 : config.layout === "hard" ? 12.8 : config.layout === "medium" ? 13.6 : 14.5;
+  state.tileSize = config.layout === "expert" ? 14.1 : config.layout === "hard" ? 15.2 : config.layout === "medium" ? 16.1 : 17.4;
   const removalOrder = makeRemovalOrder(positions, random);
-  const sequence = makeChallengingSequence(positions.length / 3, config.types, random);
+  const sequence = makeChallengingSequence(positions.length / 3, config.types, random, config.interleave);
   const typeByPosition = new Map(removalOrder.map((key, index) => [key, sequence[index]]));
 
   state.tiles = positions.map((position, index) => ({
