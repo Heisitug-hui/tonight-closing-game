@@ -67,10 +67,7 @@
     <header class="topbar">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">收</span>
-        <div>
-          <h1>今晚收摊</h1>
-          <p id="stallName">阿旺烧烤 · 教学摊</p>
-        </div>
+        <h1>今晚收摊</h1>
       </div>
       <div class="header-actions">
         <button class="icon-button" id="soundButton" type="button" title="开关音效" aria-label="开关音效">♪</button>
@@ -78,23 +75,23 @@
       </div>
     </header>
 
-    <section class="status-strip" aria-label="游戏状态">
-      <div><span>关卡</span><strong id="levelValue">01</strong></div>
-      <div><span>剩余</span><strong id="remainingValue">36</strong></div>
-      <div><span>连消</span><strong id="comboValue">×1</strong></div>
-      <div><span>得分</span><strong id="scoreValue">0</strong></div>
-    </section>
-
-    <section class="order-strip" aria-live="polite">
-      <span class="order-label">本摊订单</span>
-      <span id="orderText">打包全部食材</span>
-      <span class="closing-time" id="timerValue">不限时</span>
-    </section>
-    <div class="time-track" aria-hidden="true"><span id="timeFill"></span></div>
-
     <section class="board-wrap">
+      <div class="board-caption">
+        <strong id="stallName">阿旺烧烤 · 教学摊</strong>
+        <span>第 <b id="levelValue">01</b> 关</span>
+        <span class="closing-time" id="timerValue">不限时</span>
+      </div>
+      <div class="time-track" aria-hidden="true"><span id="timeFill"></span></div>
       <div class="awning" aria-hidden="true"></div>
-      <div id="board" class="board" aria-label="摊位物品区"></div>
+      <div class="board-stage">
+        <div id="board" class="board" aria-label="摊位物品区"></div>
+        <div class="board-overlay" aria-live="polite">
+          <span class="order-brief" id="orderText">打包全部食材</span>
+          <span>剩余 <b id="remainingValue">36</b></span>
+          <span>连消 <b id="comboValue">×1</b></span>
+          <span>得分 <b id="scoreValue">0</b></span>
+        </div>
+      </div>
       <div class="stall-front" aria-hidden="true">
         <span>阿 旺 烧 烤</span>
       </div>
@@ -126,7 +123,6 @@
       </button>
     </nav>
 
-    <p class="prototype-note">玩法验证原型 · 点击未被遮挡的物品</p>
   </main>
 
   <div id="modal" class="modal" hidden>
