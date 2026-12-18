@@ -11,6 +11,13 @@ const RECIPES = {
 
 const DIRECTIONS = ["left", "right", "top", "bottom"];
 const DIRECTION_LABELS = { left: "左边", right: "右边", top: "上边", bottom: "下边" };
+const CHAPTERS = [
+  { number: "第一章", name: "初到夜市", mechanic: "自由折叠", starRule: "不用提示" },
+  { number: "第二章", name: "连包热档", mechanic: "连包加星", starRule: "完成两份连包" },
+  { number: "第三章", name: "单边封摊", mechanic: "禁边挑战", starRule: "不用撤回" },
+  { number: "第四章", name: "精准打烊", mechanic: "精准折数", starRule: "不用工具" },
+  { number: "第五章", name: "收摊大师", mechanic: "工具紧缺", starRule: "连包且不用工具" }
+];
 const recipeLookup = new Map(Object.entries(RECIPES).map(([id, recipe]) => [recipeKey(recipe.items), id]));
 const STALL_NAMES = ["阿旺烧烤", "河口夜市", "东门夜市", "西街小摊", "码头宵夜", "桥下食堂", "南城夜档", "老巷炭火", "湖畔集市", "凌晨食堂"];
 const CHALLENGE_NAMES = ["边角单", "双向单", "绕桌单", "连包单", "满桌单", "最后一折"];
@@ -23,7 +30,7 @@ const INTRO_LEVELS = [
   { name: "东门夜市 · 最后一折", rows: 7, cols: 7, folds: 8, solution: ["left","left","right","right","top","top","bottom","bottom"], goals: { spicy: 2, veggie: 2, seafood: 2 }, items: [[1,0,"skewer"],[1,2,"pepper"],[5,6,"skewer"],[5,4,"pepper"],[0,2,"corn"],[2,2,"mushroom"],[6,4,"corn"],[4,4,"mushroom"],[3,0,"shrimp"],[3,2,"soda"],[2,6,"shrimp"],[2,4,"soda"]] }
 ];
 const LEVELS = createCampaign();
-const state = { level: 0, rows: 0, cols: 0, cells: [], foldsLeft: 0, foldsUsed: 0, packed: {}, history: [], moves: [], combo: 0, maxCombo: 0, undo: 2, hints: 2, locked: false, sound: true, runId: 0, unlocked: loadUnlocked() };
+const state = { level: 0, rows: 0, cols: 0, cells: [], foldsLeft: 0, foldsUsed: 0, packed: {}, history: [], moves: [], combo: 0, maxCombo: 0, undo: 2, hints: 2, undoUsed: 0, hintsUsed: 0, locked: false, sound: true, runId: 0, unlocked: loadUnlocked(), stars: loadStars() };
 const $ = (selector) => document.querySelector(selector);
 const cloth = $("#cloth");
 const frame = $("#clothFrame");
@@ -34,6 +41,7 @@ function emptyGrid(rows, cols) { return Array.from({ length: rows }, () => Array
 function cloneCells(cells) { return cells.map((row) => row.map((cell) => [...cell])); }
 function itemSvg(type) { return `<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#fold-${type}"></use></svg>`; }
 function recipeKey(items) { return [...items].sort().join("+"); }
+function chapterIndexForLevel(levelNumber) { return Math.min(CHAPTERS.length - 1, Math.floor((levelNumber - 1) / 20)); }
 
 function seededRandom(seed) {
   let value = seed >>> 0;
@@ -73,6 +81,7 @@ function validateLevelConfig(config) {
   let snapshot = { rows: config.rows, cols: config.cols, cells: emptyGrid(config.rows, config.cols), packed: {} };
   config.items.forEach(([row, col, type]) => snapshot.cells[row][col].push(type));
   for (const direction of config.solution) {
+    if (direction === config.blockedDirection) return false;
     snapshot = simulateFold(snapshot, direction);
     if (!snapshot || hasOverflow(snapshot.cells)) return false;
     if (goalsMet(snapshot.packed, config.goals)) return true;
@@ -82,23 +91,30 @@ function validateLevelConfig(config) {
 
 function createGeneratedLevel(levelNumber, attempt = 0) {
   const stage = levelNumber - INTRO_LEVELS.length - 1;
+  const chapterIndex = chapterIndexForLevel(levelNumber);
+  const blockedDirection = chapterIndex === 2 ? DIRECTIONS[(levelNumber - 1) % DIRECTIONS.length] : null;
   const random = seededRandom(levelNumber * 7919 + attempt * 104729);
   const rows = Math.min(8, 5 + Math.floor(stage / 30));
   const cols = Math.min(8, 5 + Math.floor((stage + 12) / 30));
   const directions = [];
-  for (let count = 0; count < cols - 2; count += 1) directions.push(random() < 0.5 ? "left" : "right");
-  for (let count = 0; count < rows - 2; count += 1) directions.push(random() < 0.5 ? "top" : "bottom");
+  const horizontal = ["left", "right"].filter((direction) => direction !== blockedDirection);
+  const vertical = ["top", "bottom"].filter((direction) => direction !== blockedDirection);
+  for (let count = 0; count < cols - 2; count += 1) directions.push(horizontal[Math.floor(random() * horizontal.length)]);
+  for (let count = 0; count < rows - 2; count += 1) directions.push(vertical[Math.floor(random() * vertical.length)]);
   shuffle(directions, random);
 
   const orderCount = Math.min(8, 3 + Math.floor(stage / 16));
   const recipeIds = Object.keys(RECIPES);
   const schedule = new Map();
+  let previousStep = 0;
   for (let order = 0; order < orderCount; order += 1) {
     let step = Math.floor(((order + 1) * directions.length) / (orderCount + 1));
     if (levelNumber % 5 === 0 && order === orderCount - 1) step = Math.floor(((order) * directions.length) / (orderCount + 1));
+    if (chapterIndex === 1 && order === orderCount - 1) step = previousStep;
     const list = schedule.get(step) || [];
     list.push(recipeIds[(levelNumber + order) % recipeIds.length]);
     schedule.set(step, list);
+    previousStep = step;
   }
 
   const cells = emptyGrid(2, 2);
@@ -118,10 +134,10 @@ function createGeneratedLevel(levelNumber, attempt = 0) {
     if (goalsMet(snapshot.packed, goals)) { completionStep = step + 1; break; }
   }
   const solution = directions.slice(0, completionStep);
-  const margin = levelNumber <= 35 ? 2 : levelNumber <= 70 ? 1 : 0;
+  const margin = [2, 1, 1, 0, 0][chapterIndex];
   const config = {
     name: `${STALL_NAMES[Math.floor((levelNumber - 1) / 10) % STALL_NAMES.length]} · ${CHALLENGE_NAMES[(levelNumber - 1) % CHALLENGE_NAMES.length]}`,
-    rows, cols, folds: solution.length + margin, goals, items, solution
+    rows, cols, folds: solution.length + margin, goals, items, solution, blockedDirection
   };
   if (validateLevelConfig(config)) return config;
   if (attempt < 30) return createGeneratedLevel(levelNumber, attempt + 1);
@@ -131,7 +147,7 @@ function createGeneratedLevel(levelNumber, attempt = 0) {
 function createCampaign() {
   const levels = INTRO_LEVELS.map((level) => ({ ...level, goals: { ...level.goals }, items: level.items.map((item) => [...item]), solution: [...level.solution] }));
   for (let number = levels.length + 1; number <= 100; number += 1) levels.push(createGeneratedLevel(number));
-  return levels;
+  return levels.map((level, index) => ({ ...level, chapter: chapterIndexForLevel(index + 1) }));
 }
 
 function loadUnlocked() {
@@ -142,6 +158,18 @@ function loadUnlocked() {
 function saveUnlocked() {
   try { window.localStorage?.setItem("fold-unlocked", String(state.unlocked)); }
   catch { /* Progress remains available for the current session. */ }
+}
+
+function loadStars() {
+  try {
+    const saved = JSON.parse(window.localStorage?.getItem("fold-stars-v1") || "{}");
+    return saved && typeof saved === "object" ? saved : {};
+  } catch { return {}; }
+}
+
+function saveStars() {
+  try { window.localStorage?.setItem("fold-stars-v1", JSON.stringify(state.stars)); }
+  catch { /* Star progress remains available for the current session. */ }
 }
 
 function mergeItems(target, source, packed, packedNow) {
@@ -202,6 +230,7 @@ function findSolution(snapshot, levelIndex, maxDepth) {
     const current = queue[cursor];
     if (current.path.length >= maxDepth) continue;
     for (const direction of DIRECTIONS) {
+      if (LEVELS[levelIndex].blockedDirection === direction) continue;
       const next = simulateFold(current, direction);
       if (!next || hasOverflow(next.cells)) continue;
       const path = [...current.path, direction];
@@ -214,25 +243,60 @@ function findSolution(snapshot, levelIndex, maxDepth) {
   return null;
 }
 
+function canUseFold(direction, levelIndex = state.level) {
+  return LEVELS[levelIndex].blockedDirection !== direction;
+}
+
 function levelSnapshot(index) {
   const config = LEVELS[index]; const cells = emptyGrid(config.rows, config.cols);
   config.items.forEach(([row, col, type]) => cells[row][col].push(type));
   return { rows: config.rows, cols: config.cols, cells, packed: {} };
 }
 
+function toolAllowance(chapterIndex) { return chapterIndex === 4 ? 1 : 2; }
+function starGlyphs(count) { return `${"★".repeat(count)}${"☆".repeat(3 - count)}`; }
+function calculateStars() {
+  const level = LEVELS[state.level];
+  let stars = 1;
+  if (state.foldsUsed <= level.solution.length) stars = 2;
+  const noUndo = state.undoUsed === 0; const noHints = state.hintsUsed === 0;
+  const masterRules = [noHints, state.maxCombo >= 2, noUndo, noUndo && noHints, state.maxCombo >= 2 && noUndo && noHints];
+  if (stars === 2 && masterRules[level.chapter]) stars = 3;
+  return stars;
+}
+
+function renderChapter() {
+  const level = LEVELS[state.level]; const chapter = CHAPTERS[level.chapter]; const start = level.chapter * 20;
+  const unlockedInChapter = Math.max(0, Math.min(20, state.unlocked - start));
+  const earned = Array.from({ length: 20 }, (_, offset) => state.stars[start + offset] || 0).reduce((total, stars) => total + stars, 0);
+  $("#chapterNumber").textContent = chapter.number;
+  $("#chapterName").textContent = chapter.name;
+  $("#chapterProgress").textContent = `${unlockedInChapter}/20`;
+  $("#chapterStars").textContent = `${earned}/60 ★`;
+  $("#mechanicText").textContent = level.blockedDirection ? `禁用${DIRECTION_LABELS[level.blockedDirection]}` : chapter.mechanic;
+  $("#mechanicText").title = `三星条件：${chapter.starRule}`;
+}
+
 function createLevel(index) {
   const normalized = ((index % LEVELS.length) + LEVELS.length) % LEVELS.length;
   const config = LEVELS[normalized]; const fresh = levelSnapshot(normalized);
   state.runId += 1; state.level = normalized; state.rows = fresh.rows; state.cols = fresh.cols; state.cells = fresh.cells;
-  state.foldsLeft = config.folds; state.foldsUsed = 0; state.packed = {}; state.history = []; state.moves = []; state.combo = 0; state.maxCombo = 0; state.undo = 2; state.hints = 2; state.locked = false;
+  const tools = toolAllowance(config.chapter);
+  state.foldsLeft = config.folds; state.foldsUsed = 0; state.packed = {}; state.history = []; state.moves = []; state.combo = 0; state.maxCombo = 0; state.undo = tools; state.hints = tools; state.undoUsed = 0; state.hintsUsed = 0; state.locked = false;
   pointerStart = null; $("#stallName").textContent = config.name; $("#modal").hidden = true; renderLevelSelect();
-  clearPreview(); render();
+  clearPreview(); renderChapter(); render();
   if (config.hint) window.setTimeout(() => highlightEdge(config.hint), 450);
 }
 
 function renderLevelSelect() {
   const select = $("#levelSelect");
-  select.innerHTML = LEVELS.map((level, index) => `<option value="${index}" ${index + 1 > state.unlocked ? "disabled" : ""}>第 ${index + 1} / ${LEVELS.length} 摊</option>`).join("");
+  select.innerHTML = CHAPTERS.map((chapter, chapterIndex) => {
+    const options = LEVELS.slice(chapterIndex * 20, chapterIndex * 20 + 20).map((level, offset) => {
+      const index = chapterIndex * 20 + offset; const stars = state.stars[index] || 0;
+      return `<option value="${index}" ${index + 1 > state.unlocked ? "disabled" : ""}>${index + 1}. ${stars ? starGlyphs(stars) : "未完成"}</option>`;
+    }).join("");
+    return `<optgroup label="${chapter.number} · ${chapter.name}">${options}</optgroup>`;
+  }).join("");
   select.value = String(state.level);
   select.disabled = state.locked;
 }
@@ -266,7 +330,7 @@ function renderControls() {
   $("#undoCount").textContent = state.undo; $("#hintCount").textContent = state.hints;
   $("#undoButton").disabled = state.undo <= 0 || !state.history.length || state.locked; $("#hintButton").disabled = state.hints <= 0 || state.locked;
   $("#levelSelect").disabled = state.locked;
-  for (const direction of DIRECTIONS) document.querySelector(`[data-fold="${direction}"]`).disabled = state.foldsLeft <= 0 || state.locked || !canFold(state, direction);
+  for (const direction of DIRECTIONS) document.querySelector(`[data-fold="${direction}"]`).disabled = state.foldsLeft <= 0 || state.locked || !canFold(state, direction) || !canUseFold(direction);
 }
 
 function saveHistory() { state.history.push({ rows: state.rows, cols: state.cols, cells: cloneCells(state.cells), foldsLeft: state.foldsLeft, foldsUsed: state.foldsUsed, packed: { ...state.packed }, moves: [...state.moves], combo: state.combo, maxCombo: state.maxCombo }); }
@@ -275,7 +339,7 @@ function markFoldSource(direction) {
 }
 
 function fold(direction) {
-  if (state.locked || state.foldsLeft <= 0) return false;
+  if (state.locked || state.foldsLeft <= 0 || !canUseFold(direction)) return false;
   const result = simulateFold(state, direction); if (!result) return false;
   saveHistory(); state.locked = true; clearPreview(); renderControls(); markFoldSource(direction); cloth.classList.add(`fold-${direction}`); beep(380, 0.09);
   const runId = state.runId;
@@ -292,18 +356,24 @@ function applyFoldResult(result, direction) {
 function checkResult() { if (goalsComplete(state.packed)) showModal(true); else if (hasOverflow(state.cells)) showModal(false, "mixed"); else if (state.foldsLeft <= 0) showModal(false, "folds"); }
 function showModal(won, reason = "") {
   state.locked = true; renderControls(); const isLast = state.level === LEVELS.length - 1;
-  if (won) { state.unlocked = Math.max(state.unlocked, Math.min(LEVELS.length, state.level + 2)); saveUnlocked(); renderLevelSelect(); }
+  let earnedStars = 0;
+  if (won) {
+    earnedStars = calculateStars(); state.stars[state.level] = Math.max(state.stars[state.level] || 0, earnedStars); saveStars();
+    state.unlocked = Math.max(state.unlocked, Math.min(LEVELS.length, state.level + 2)); saveUnlocked(); renderLevelSelect(); renderChapter();
+  }
   $("#modalStamp").textContent = won ? "收摊完成" : "打包失败";
   $("#modalTitle").textContent = won ? (isLast ? "今晚，全部收好！" : "这一折，漂亮！") : reason === "mixed" ? "袋子混装了" : "折数用完了";
   $("#modalBody").textContent = won ? (isLast ? `${LEVELS.length}个摊位全部打包，明晚再见。` : "订单全部打包，今晚准时下班。") : reason === "mixed" ? "一个格子最多叠放三件未配对物品。" : "换一个折叠顺序，就能让食材在正确位置相遇。";
+  $("#resultStars").textContent = won ? starGlyphs(earnedStars) : "☆☆☆";
+  $("#resultStars").setAttribute("aria-label", won ? `本关获得${earnedStars}星` : "本关未获得星级");
   $("#resultFolds").textContent = state.foldsUsed; $("#resultCombo").textContent = `×${state.maxCombo}`;
   $("#modalPrimary").textContent = won ? (isLast ? "再玩一轮" : "下一摊") : "重新挑战"; $("#modalPrimary").dataset.action = won ? "next" : "restart"; $("#modal").hidden = false; beep(won ? 900 : 180, 0.22);
 }
 
-function undo() { if (state.undo <= 0 || !state.history.length || state.locked) return; const previous = state.history.pop(); Object.assign(state, previous, { cells: cloneCells(previous.cells), moves: [...previous.moves], undo: state.undo - 1 }); render(); }
+function undo() { if (state.undo <= 0 || !state.history.length || state.locked) return; const previous = state.history.pop(); Object.assign(state, previous, { cells: cloneCells(previous.cells), moves: [...previous.moves], undo: state.undo - 1, undoUsed: state.undoUsed + 1 }); render(); }
 function hint() {
   if (state.hints <= 0 || state.locked) return;
-  state.hints -= 1;
+  state.hints -= 1; state.hintsUsed += 1;
   const planned = LEVELS[state.level].solution;
   const followsPlan = state.moves.every((direction, index) => direction === planned[index]);
   const solution = followsPlan && planned[state.moves.length] ? [planned[state.moves.length]] : findSolution(state, state.level, Math.min(state.foldsLeft, 8));
@@ -328,7 +398,7 @@ function clearPreview() { DIRECTIONS.forEach((direction) => cloth.classList.remo
 
 cloth.addEventListener("pointerdown", (event) => {
   if (state.locked) return; const rect = cloth.getBoundingClientRect(); const rx = (event.clientX - rect.left) / rect.width; const ry = (event.clientY - rect.top) / rect.height; const direction = edgeAt(rx, ry);
-  if (!direction || !canFold(state, direction)) return; pointerStart = { x: event.clientX, y: event.clientY, direction }; cloth.setPointerCapture(event.pointerId);
+  if (!direction || !canFold(state, direction) || !canUseFold(direction)) return; pointerStart = { x: event.clientX, y: event.clientY, direction }; cloth.setPointerCapture(event.pointerId);
 });
 cloth.addEventListener("pointermove", (event) => { if (!pointerStart) return; const distance = dragDistance(pointerStart.direction, event.clientX - pointerStart.x, event.clientY - pointerStart.y); clearPreview(); if (distance > 10) cloth.classList.add(`preview-${pointerStart.direction}`); });
 cloth.addEventListener("pointerup", (event) => { if (!pointerStart) return; const { direction, x, y } = pointerStart; pointerStart = null; clearPreview(); if (dragDistance(direction, event.clientX - x, event.clientY - y) > 35) fold(direction); });
@@ -341,9 +411,9 @@ $("#soundButton").addEventListener("click", (event) => { state.sound = !state.so
 $("#modalPrimary").addEventListener("click", (event) => createLevel(event.currentTarget.dataset.action === "next" ? state.level + 1 : state.level)); $("#modalSecondary").addEventListener("click", () => createLevel(state.level));
 
 window.__foldGame = {
-  levels: LEVELS, recipes: RECIPES, createLevel, fold, findSolution, simulateFold, validateLevel(index) { return validateLevelConfig(LEVELS[index]); },
+  levels: LEVELS, chapters: CHAPTERS, recipes: RECIPES, createLevel, fold, findSolution, simulateFold, calculateStars, validateLevel(index) { return validateLevelConfig(LEVELS[index]); },
   solveLevel(index) { const normalized = ((index % LEVELS.length) + LEVELS.length) % LEVELS.length; return findSolution(levelSnapshot(normalized), normalized, LEVELS[normalized].folds); },
-  getState() { return { ...state, cells: cloneCells(state.cells), packed: { ...state.packed } }; }
+  getState() { return { ...state, cells: cloneCells(state.cells), packed: { ...state.packed }, stars: { ...state.stars } }; }
 };
 
 const requested = Number(new URLSearchParams(window.location.search).get("level"));

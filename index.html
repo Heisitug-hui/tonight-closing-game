@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#18201b">
   <title>一折收摊 - 玩法原型</title>
-  <link rel="stylesheet" href="fold.css?v=100">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="fold.css?v=chapters1">
 </head>
 <body>
   <svg class="sprite-sheet" aria-hidden="true">
@@ -49,6 +50,12 @@
       </div>
     </header>
 
+    <section class="chapter-bar" aria-label="章节进度">
+      <div class="chapter-title"><small id="chapterNumber">第一章</small><strong id="chapterName">初到夜市</strong></div>
+      <span id="mechanicText" class="mechanic-chip">自由折叠</span>
+      <div class="chapter-score"><span id="chapterProgress">1/20</span><b id="chapterStars">0/60 ★</b></div>
+    </section>
+
     <section class="order-bar" aria-label="当前订单">
       <div id="recipeList" class="recipe-list"></div>
       <div class="fold-count"><small>剩余折数</small><strong id="foldsValue">3</strong></div>
@@ -81,12 +88,13 @@
       <span id="modalStamp">收摊完成</span>
       <h2 id="modalTitle">这一折，漂亮！</h2>
       <p id="modalBody">订单全部打包，今晚准时下班。</p>
+      <div id="resultStars" class="result-stars" aria-label="本关星级">☆☆☆</div>
       <div class="result-row"><div><strong id="resultFolds">0</strong><small>使用折数</small></div><div><strong id="resultCombo">0</strong><small>最高连包</small></div></div>
       <button id="modalPrimary" class="primary-button" type="button">下一摊</button>
       <button id="modalSecondary" class="secondary-button" type="button">重新挑战</button>
     </div>
   </div>
 
-  <script src="fold-game.js?v=100"></script>
+  <script src="fold-game.js?v=chapters1"></script>
 </body>
 </html>
